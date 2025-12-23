@@ -1,0 +1,74 @@
+#!/bin/bash
+
+UPSTREAM_DIR=upstream
+CHANGELOG=$UPSTREAM_DIR/CHANGELOG.md
+
+
+##########################################
+# 1. LEER CAMBIOS DEL PAQUETE POR VERSIÓN
+##########################################
+
+declare -A PKG_CHANGELOG
+CURRENT_VERSION=""
+
+# Este sfdk-changelog se ejecuta en el repo del paquete (raíz)
+while IFS= read -r line; do
+    if [[ "$line" =~ ^\* ]]; then
+        VERSION=$(sed -E 's/.* - ([0-9]+\.[0-9]+\.[0-9]+).*/\1/' <<< "$line")
+        [[ -z "$VERSION" ]] && continue
+        CURRENT_VERSION="$VERSION"
+        PKG_CHANGELOG["$VERSION"]="$line"$'\n'
+    else
+        [[ -n "$CURRENT_VERSION" ]] && PKG_CHANGELOG["$CURRENT_VERSION"]+="$line"$'\n'
+    fi
+done < <(sfdk-changelog --tags refs/tags/* --auto-add-annotations --dense '.*')
+
+###############################################
+# 2. PROCESAR TODAS LAS VERSIONES DEL UPSTREAM
+###############################################
+
+# Ejecutar sfdk-changelog dentro de upstream (en un subshell)
+(
+    cd "$UPSTREAM_DIR"
+    sfdk-changelog --tags refs/tags/* --auto-add-annotations --dense '.*' \
+        | grep -E '^\* '
+) | while IFS= read -r HEADER; do
+
+    VERSION=$(sed -E 's/.* - ([0-9]+\.[0-9]+\.[0-9]+).*/\1/' <<< "$HEADER")
+    [[ -z "$VERSION" ]] && continue
+
+    ###############################################
+    # CABECERA + CAMBIOS DEL PAQUETE (si existen)
+    ###############################################
+    if [[ -n "${PKG_CHANGELOG[$VERSION]}" ]]; then
+        # Cabecera del paquete (primera línea)
+        PKG_HEADER=$(printf "%s" "${PKG_CHANGELOG[$VERSION]}" | head -n1)
+        echo "$PKG_HEADER"
+
+        echo "- Package changes:"
+        printf "%s" "${PKG_CHANGELOG[$VERSION]}" \
+            | tail -n +2 \
+            | sed 's/^/  /'
+
+    else
+        # Si no hay cambios del paquete, usar cabecera del upstream
+        echo "$HEADER"
+    fi
+
+    ###############################################
+    # CAMBIOS DEL UPSTREAM
+    ###############################################
+    UPSTREAM_CONTENT=$(awk -v ver="$VERSION" '
+        BEGIN {found=0}
+        /^# / {
+            if(found) exit
+            if($2 == ver) {found=1; next}
+        }
+        found && NF {print "- " $0}
+    ' "$CHANGELOG")
+
+    echo "- Upstream changes:"
+    echo "$UPSTREAM_CONTENT" | sed 's/^/  /'
+
+    echo ""
+done

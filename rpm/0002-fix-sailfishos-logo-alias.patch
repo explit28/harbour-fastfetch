@@ -1,0 +1,13 @@
+diff --git a/src/logo/builtin.c b/src/logo/builtin.c
+index ce573ac9..c74fccac 100644
+--- a/src/logo/builtin.c
++++ b/src/logo/builtin.c
+@@ -4372,7 +4372,7 @@ static const FFlogo S[] = {
+     },
+     // Sailfish
+     {
+-        .names = {"Sailfish"},
++        .names = {"Sailfish", "sailfishos", "sailfish", "sfos"},
+         .lines = FASTFETCH_DATATEXT_LOGO_SAILFISH,
+         .colors = {
+             FF_COLOR_FG_BLUE,

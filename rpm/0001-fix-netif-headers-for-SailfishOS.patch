@@ -1,0 +1,27 @@
+diff --git a/src/detection/localip/localip_linux.c b/src/detection/localip/localip_linux.c
+index 1b5537ff..4239e88a 100644
+--- a/src/detection/localip/localip_linux.c
++++ b/src/detection/localip/localip_linux.c
+@@ -18,7 +18,6 @@
+ #ifdef __linux__
+ #include <linux/ethtool.h>
+ #include <linux/sockios.h>
+-#include <linux/if.h>
+ #include <linux/if_addr.h>
+ #endif
+ 
+@@ -76,9 +75,13 @@ static const FFLocalIpNIFlag niFlagOptions[] = {
+     FF_LOCALIP_NIFLAG(AUTOMEDIA),
+     FF_LOCALIP_NIFLAG(DYNAMIC),
+ #endif
+-#ifdef __linux__
++#if defined(IFF_LOWER_UP)
+     FF_LOCALIP_NIFLAG(LOWER_UP),
++#endif
++#if defined(IFF_DORMANT)
+     FF_LOCALIP_NIFLAG(DORMANT),
++#endif
++#if defined(IFF_ECHO)
+     FF_LOCALIP_NIFLAG(ECHO),
+ #endif
+ #if defined(__FreeBSD__) || defined(__APPLE__) || defined(__OpenBSD__) || defined(__NetBSD__)
