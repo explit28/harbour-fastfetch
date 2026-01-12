@@ -3,60 +3,85 @@
 UPSTREAM_DIR=upstream
 CHANGELOG=$UPSTREAM_DIR/CHANGELOG.md
 
+##########################################
+# FUNCIÓN: Leer changelog por versión
+##########################################
+read_changelog() {
+    local dir="$1"
+    declare -n OUT="$2"
+    local current ver
+
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^\* ]]; then
+            ver=$(sed -E 's/.* - ([0-9][0-9A-Za-z.\-]*).*/\1/' <<< "$line")
+            current="$ver"
+            OUT["$ver"]="$line"$'\n'
+        else
+            [[ -n "$current" ]] && OUT["$current"]+="$line"$'\n'
+        fi
+    done < <(
+        cd "$dir" &&
+        sfdk-changelog --tags refs/tags/* --auto-add-annotations --dense '.*'
+    )
+}
 
 ##########################################
-# 1. LEER CAMBIOS DEL PAQUETE POR VERSIÓN
+# 1. LEER CAMBIOS DEL PAQUETE Y UPSTREAM
 ##########################################
 
-declare -A PKG_CHANGELOG
-CURRENT_VERSION=""
+declare -A PKG_CHANGELOG UP_CHANGELOG
 
-# Este sfdk-changelog se ejecuta en el repo del paquete (raíz)
-while IFS= read -r line; do
-    if [[ "$line" =~ ^\* ]]; then
-        VERSION=$(sed -E 's/.* - ([0-9]+\.[0-9]+\.[0-9]+).*/\1/' <<< "$line")
-        [[ -z "$VERSION" ]] && continue
-        CURRENT_VERSION="$VERSION"
-        PKG_CHANGELOG["$VERSION"]="$line"$'\n'
-    else
-        [[ -n "$CURRENT_VERSION" ]] && PKG_CHANGELOG["$CURRENT_VERSION"]+="$line"$'\n'
-    fi
-done < <(sfdk-changelog --tags refs/tags/* --auto-add-annotations --dense '.*')
+read_changelog "." PKG_CHANGELOG
+read_changelog "$UPSTREAM_DIR" UP_CHANGELOG
 
-###############################################
-# 2. PROCESAR TODAS LAS VERSIONES DEL UPSTREAM
-###############################################
+##########################################
+# 2. LISTA COMPLETA DE VERSIONES
+##########################################
 
-# Ejecutar sfdk-changelog dentro de upstream (en un subshell)
-(
-    cd "$UPSTREAM_DIR"
-    sfdk-changelog --tags refs/tags/* --auto-add-annotations --dense '.*' \
-        | grep -E '^\* '
-) | while IFS= read -r HEADER; do
+ALL_VERSIONS=$(
+    printf "%s\n" "${!PKG_CHANGELOG[@]}" "${!UP_CHANGELOG[@]}" | sort -u
+)
 
-    VERSION=$(sed -E 's/.* - ([0-9]+\.[0-9]+\.[0-9]+).*/\1/' <<< "$HEADER")
-    [[ -z "$VERSION" ]] && continue
+##########################################
+# 3. ORDENAR POR FECHA REAL
+##########################################
 
-    ###############################################
-    # CABECERA + CAMBIOS DEL PAQUETE (si existen)
-    ###############################################
+VERSION_TS=""
+while read -r VERSION; do
+    HEADER=$(
+        printf "%s\n%s" \
+            "$(printf "%s" "${UP_CHANGELOG[$VERSION]}" | head -n1)" \
+            "$(printf "%s" "${UP_CHANGELOG[$VERSION]}" | head -n1)" |
+        head -n1
+    )
+
+    TS=$(date -d "$(awk '{print $2" "$3" "$4" "$5}' <<< "$HEADER")" +%s)
+    VERSION_TS+="$TS|$VERSION"$'\n'
+done <<< "$ALL_VERSIONS"
+
+ALL_VERSIONS=$(printf "%s" "$VERSION_TS" | sort -nr | cut -d'|' -f2)
+
+##########################################
+# 4. IMPRIMIR CHANGELOG COMPLETO
+##########################################
+
+for VERSION in $ALL_VERSIONS; do
     if [[ -n "${PKG_CHANGELOG[$VERSION]}" ]]; then
-        # Cabecera del paquete (primera línea)
-        PKG_HEADER=$(printf "%s" "${PKG_CHANGELOG[$VERSION]}" | head -n1)
-        echo "$PKG_HEADER"
-
-        echo "- Package changes:"
-        printf "%s" "${PKG_CHANGELOG[$VERSION]}" \
-            | tail -n +2 \
-            | sed 's/^/  /'
-
+        HEADER=$(printf "%s" "${PKG_CHANGELOG[$VERSION]}" | head -n1)
     else
-        # Si no hay cambios del paquete, usar cabecera del upstream
-        echo "$HEADER"
+        HEADER=$(printf "%s" "${UP_CHANGELOG[$VERSION]}" | head -n1)
+    fi
+
+    [[ -z "$HEADER" ]] && continue
+    echo "$HEADER"
+
+    if [[ -n "${PKG_CHANGELOG[$VERSION]}" ]]; then
+        echo "- Package changes:"
+        printf "%s" "${PKG_CHANGELOG[$VERSION]}" | tail -n +2 | sed 's/^/  /'
     fi
 
     ###############################################
-    # CAMBIOS DEL UPSTREAM
+    # CAMBIOS DEL UPSTREAM DESDE CHANGELOG.md
     ###############################################
     UPSTREAM_CONTENT=$(awk -v ver="$VERSION" '
         BEGIN {found=0}
@@ -70,5 +95,5 @@ done < <(sfdk-changelog --tags refs/tags/* --auto-add-annotations --dense '.*')
     echo "- Upstream changes:"
     echo "$UPSTREAM_CONTENT" | sed 's/^/  /'
 
-    echo ""
+    printf "\n"
 done

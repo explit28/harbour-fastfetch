@@ -1,8 +1,8 @@
 Name: fastfetch
 
 Summary: A maintained, feature-rich and performance oriented, neofetch like system information tool.
-Version: 2.56.1
-Release: 1
+Version: 2.57.0
+Release: 2
 License: MIT
 Group: Monitoring
 Url: https://github.com/fastfetch-cli/fastfetch
