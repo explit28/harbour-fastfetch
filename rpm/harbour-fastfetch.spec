@@ -1,8 +1,8 @@
 Name: fastfetch
 
 Summary: A maintained, feature-rich and performance oriented, neofetch like system information tool.
-Version: 2.57.0
-Release: 2
+Version: 2.64.0
+Release: 1
 License: MIT
 Group: Monitoring
 Url: https://github.com/fastfetch-cli/fastfetch
@@ -10,6 +10,7 @@ Source0: %url/archive/ref/tags/%version.tar.gz
 
 Patch1: 0001-fix-netif-headers-for-SailfishOS.patch
 Patch2: 0002-fix-sailfishos-logo-alias.patch
+Patch3: 0003-fix-keyboard-headers-for-SailfishOS.patch
 
 BuildRequires: cmake
 BuildRequires: gcc
