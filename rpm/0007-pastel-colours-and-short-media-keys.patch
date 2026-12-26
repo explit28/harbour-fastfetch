@@ -1,0 +1,118 @@
+--- a/src/modules/colors/option.h
++++ b/src/modules/colors/option.h
+@@ -10,6 +10,7 @@
+     FF_COLORS_SYMBOL_SQUARE,
+     FF_COLORS_SYMBOL_TRIANGLE,
+     FF_COLORS_SYMBOL_STAR,
++    FF_COLORS_SYMBOL_PASTEL,
+ } FFColorsSymbol;
+ 
+ typedef struct FFBlockConfig {
+--- a/src/modules/colors/colors.c
++++ b/src/modules/colors/colors.c
+@@ -15,11 +15,20 @@
+ }
+ 
+ bool ffPrintColors(FFColorsOptions* options) {
++    // Use fixed xterm indices so the preset never changes the terminal palette.
++    static const uint8_t pastel[16] = {
++        236, 131, 108, 143,  67, 139,  73, 249,
++        243, 174, 114, 186, 110, 182, 116, 253,
++    };
++    const bool usePastel = options->symbol == FF_COLORS_SYMBOL_PASTEL;
++    if (usePastel && instance.config.display.pipe) {
++        return false;
++    }
+     bool flag = false;
+ 
+     FF_STRBUF_AUTO_DESTROY result = ffStrbufCreateA(128);
+ 
+-    if (options->symbol == FF_COLORS_SYMBOL_BLOCK || options->symbol == FF_COLORS_SYMBOL_BACKGROUND) {
++    if (usePastel || options->symbol == FF_COLORS_SYMBOL_BLOCK || options->symbol == FF_COLORS_SYMBOL_BACKGROUND) {
+         if (options->brightness != FF_COLORS_BRIGHTNESS_LIGHT) {
+             // 3%d: Set the foreground color
+             for (uint8_t i = options->block.range[0]; i <= min(options->block.range[1], 7); i++) {
+@@ -31,7 +40,11 @@
+                         ffStrbufAppendS(&result, "█");
+                     }
+                 } else {
+-                    ffStrbufAppendF(&result, "\e[4%dm", i);
++                    if (usePastel) {
++                        ffStrbufAppendF(&result, "\e[48;5;%um", (unsigned) pastel[i]);
++                    } else {
++                        ffStrbufAppendF(&result, "\e[4%dm", i);
++                    }
+                     ffStrbufAppendNC(&result, options->block.width, ' ');
+                 }
+             }
+@@ -73,7 +86,11 @@
+                         ffStrbufAppendS(&result, "█");
+                     }
+                 } else {
+-                    ffStrbufAppendF(&result, "\e[10%dm", i - 8);
++                    if (usePastel) {
++                        ffStrbufAppendF(&result, "\e[48;5;%um", (unsigned) pastel[i]);
++                    } else {
++                        ffStrbufAppendF(&result, "\e[10%dm", i - 8);
++                    }
+                     ffStrbufAppendNC(&result, options->block.width, ' ');
+                 }
+             }
+@@ -156,6 +173,7 @@
+             const char* error = ffJsonConfigParseEnum(val, &value, (FFKeyValuePair[]) {
+                                                                        { "block", FF_COLORS_SYMBOL_BLOCK },
+                                                                        { "background", FF_COLORS_SYMBOL_BACKGROUND },
++                                                                       { "pastel", FF_COLORS_SYMBOL_PASTEL },
+                                                                        { "circle", FF_COLORS_SYMBOL_CIRCLE },
+                                                                        { "diamond", FF_COLORS_SYMBOL_DIAMOND },
+                                                                        { "triangle", FF_COLORS_SYMBOL_TRIANGLE },
+@@ -232,6 +250,9 @@
+     yyjson_mut_obj_remove_key(module, "format"); // Not supported
+ 
+     switch (options->symbol) {
++        case FF_COLORS_SYMBOL_PASTEL:
++            yyjson_mut_obj_add_str(doc, module, "symbol", "pastel");
++            break;
+         case FF_COLORS_SYMBOL_CIRCLE:
+             yyjson_mut_obj_add_str(doc, module, "symbol", "circle");
+             break;
+--- a/src/modules/disk/disk.c
++++ b/src/modules/disk/disk.c
+@@ -13,6 +13,10 @@
+ #pragma GCC diagnostic ignored "-Wsign-conversion"
+ 
+ // Only the Sailfish preset requests this key. Keep full mount points in JSON.
++static bool isSailfishMedia(const FFDisk* disk) {
++    return ffStrbufStartsWithS(&disk->mountpoint, "/run/media/") || ffStrbufStartsWithS(&disk->mountpoint, "/media/");
++}
++
+ static const char* sailfishDiskName(const FFDisk* disk) {
+     if (ffStrbufEqualS(&disk->mountpoint, "/")) {
+         return "Root";
+@@ -20,7 +24,7 @@
+     if (ffStrbufEqualS(&disk->mountpoint, "/home")) {
+         return "Home";
+     }
+-    if (ffStrbufStartsWithS(&disk->mountpoint, "/run/media/") || ffStrbufStartsWithS(&disk->mountpoint, "/media/")) {
++    if (isSailfishMedia(disk)) {
+         if (ffStrbufStartsWithS(&disk->mountFrom, "/dev/mmcblk")) {
+             return "SD card";
+         }
+@@ -36,7 +40,16 @@
+ static void printDisk(FFDiskOptions* options, const FFDisk* disk, uint32_t index) {
+     FF_STRBUF_AUTO_DESTROY key = ffStrbufCreate();
+ 
+-    if (options->moduleArgs.key.length == 0) {
++    const bool compact = ffStrbufEqualS(&options->moduleArgs.key, "{sailfish-key}");
++    if (compact && isSailfishMedia(disk)) {
++        const char* name = sailfishDiskName(disk);
++        if (strlen(name) <= 10) {
++            ffStrbufSetS(&key, name);
++        } else {
++            // Keep long USB or encrypted volume names distinct without printing UUIDs.
++            ffStrbufSetF(&key, "Media %u", (unsigned) index);
++        }
++    } else if (compact || options->moduleArgs.key.length == 0) {
+         ffStrbufSetF(&key, "%s (%s)", FF_DISK_MODULE_NAME, disk->mountpoint.chars);
+     } else {
+         FF_STRBUF_AUTO_DESTROY mountpointLink = ffStrbufCreate();

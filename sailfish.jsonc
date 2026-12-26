@@ -1,7 +1,10 @@
 {
     "logo": { "position": "top", "color": { "1": "light_white" } },
     "display": {
-        "color": { "keys": "green", "output": "light_white" }
+        "color": { "keys": "38;5;114", "title": "38;5;110", "output": "light_white" },
+        "percent": {
+            "color": { "green": "38;5;114", "yellow": "38;5;186", "red": "38;5;174" }
+        }
     },
     "modules": [
         "title",
@@ -26,12 +29,12 @@
         "gpu",
         "memory",
         "swap",
-        "disk",
+        { "type": "disk", "key": "{sailfish-key}" },
         "localip",
         "battery",
         "poweradapter",
         "locale",
         "break",
-        "colors"
+        { "type": "colors", "symbol": "pastel" }
     ]
 }
