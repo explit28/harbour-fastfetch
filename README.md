@@ -4,9 +4,19 @@
 
 [Fastfetch](https://github.com/fastfetch-cli/fastfetch) displays system information alongside the Sailfish logo in your terminal. This fork packages **Fastfetch 2.64.0** for **Sailfish OS 5.2 and later**, including **5.3**. Each RPM includes `fastfetch`, `flashfetch`, presets, a manual page and shell completions.
 
-## What changed in release 2
+## Phone layout and SSH in release 3
 
-Fastfetch now skips Android system mounts such as `/apex/com.android.runtime`, `/system`, `/vendor` and their subdirectories when detecting disks. It still reports eligible storage such as `/`, a separate `/home` partition and mounted SD cards. Paths like `/apex-backup` remain eligible. This only changes reporting. No filesystem is unmounted or modified.
+Run `fastfetch` for the [Sailfish preset](sailfish.jsonc). The white logo sits above the green user and host names. Green labels and terminal-coloured values use the full width of the screen. The compact view follows the Sailfish Neofetch layout, with CPU usage, RPM count, installed PackageKit and BusyBox versions, memory, storage, terminal dimensions and the colour palette. Values that cannot be detected are omitted.
+
+The disk labels `Root` and `Home` stand for `/` and a separately mounted `/home`. MMC devices under `/run/media/` or `/media/` appear as `SD card`. Other removable volumes use their mount directory name. Use `fastfetch --structure Disk` for full paths and filesystem details.
+
+Existing user configurations take priority. To try the new layout without editing your configuration, run `fastfetch --config sailfish`. For the previous detailed view, run `fastfetch --config none`. Use `fastfetch --logo-position left` to move the logo back beside the text. JSON output keeps the upstream module selection by default.
+
+The compact layout omits the GPU. When a different layout requests it, the GPU module skips driver probes if `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set. This works around a reported abort during a remote session. The exact driver involved has not been identified. For a local GPU check, use `fastfetch --structure GPU`.
+
+## Disk detection
+
+Fastfetch skips Android system mounts such as `/apex/com.android.runtime`, `/system`, `/vendor` and their subdirectories when detecting disks. It still reports eligible storage such as `/`, a separate `/home` partition and mounted SD cards. Paths like `/apex-backup` remain eligible. This only changes reporting. No filesystem is unmounted or modified.
 
 Run `fastfetch --structure Disk` to see the result. To include a specific Android mount, list its exact path in the disk module of `~/.config/fastfetch/config.jsonc`. This replaces automatic selection for that module.
 
@@ -36,9 +46,9 @@ Open [Releases](https://github.com/explit28/harbour-fastfetch/releases) and down
 
 | RPM architecture | Target | Package |
 | --- | --- | --- |
-| `aarch64` | 64-bit ARM | `fastfetch-2.64.0-2.sfos5.2.aarch64.rpm` |
-| `armv7hl` | 32-bit ARM, hard-float | `fastfetch-2.64.0-2.sfos5.2.armv7hl.rpm` |
-| `i486` | 32-bit x86, including the Sailfish SDK emulator | `fastfetch-2.64.0-2.sfos5.2.i486.rpm` |
+| `aarch64` | 64-bit ARM | `fastfetch-2.64.0-3.sfos5.2.aarch64.rpm` |
+| `armv7hl` | 32-bit ARM, hard-float | `fastfetch-2.64.0-3.sfos5.2.armv7hl.rpm` |
+| `i486` | 32-bit x86, including the Sailfish SDK emulator | `fastfetch-2.64.0-3.sfos5.2.i486.rpm` |
 
 ## Install or upgrade
 
@@ -47,7 +57,7 @@ These community builds are unsigned. Download `SHA256SUMS` alongside your RPM. W
 ```sh
 cd ~/Downloads
 arch=$(rpm -q --qf '%{ARCH}' rpm)
-pkg="fastfetch-2.64.0-2.sfos5.2.$arch.rpm"
+pkg="fastfetch-2.64.0-3.sfos5.2.$arch.rpm"
 sha256sum "$pkg"
 grep -F "  $pkg" SHA256SUMS
 ```
@@ -63,7 +73,7 @@ fastfetch
 
 ```sh
 fastfetch --logo sfos --structure OS:Kernel:Packages:Memory:Battery
-fastfetch --config neofetch
+fastfetch --config sailfish
 fastfetch --list-features
 ```
 
@@ -82,11 +92,11 @@ git clone --recurse-submodules https://github.com/explit28/harbour-fastfetch.git
 cd harbour-fastfetch
 ```
 
-The release builds apply those patches and the [Sailfish disk filter](rpm/0004-filter-android-mounts-on-sailfish.patch) to `upstream/` and use the matching Sailfish 5.2.0.23 SDK target for each architecture. The binaries were cross-compiled with CMake in Release mode and packaged from staged install trees. GLX, ImageMagick, Lua and QuickJS are disabled. The builds include RPM, SQLite, Wayland, EGL, Vulkan, D-Bus and PulseAudio support. Hardware-specific output depends on the device and available libraries.
+The release builds apply those patches, the [Sailfish disk filter](rpm/0004-filter-android-mounts-on-sailfish.patch), [terminal layout](rpm/0005-sailfish-terminal-layout.patch) and [SSH guard](rpm/0006-skip-gpu-probes-over-ssh.patch) to `upstream/` and use the matching Sailfish 5.2.0.23 SDK target for each architecture. The binaries were cross-compiled with CMake in Release mode and packaged from staged install trees. GLX, ImageMagick, Lua and QuickJS are disabled. The builds include RPM, SQLite, Wayland, EGL, Vulkan, D-Bus and PulseAudio support. Hardware-specific output depends on the device and available libraries.
 
-For the [RPM spec](rpm/harbour-fastfetch.spec), create `fastfetch-2.64.0.tar.gz` with the recursive checkout under `fastfetch-2.64.0/` and place it alongside the four patches in the RPM sources directory. GitHub’s automatic archives omit the submodule contents.
+For the [RPM spec](rpm/harbour-fastfetch.spec), create `fastfetch-2.64.0.tar.gz` with the recursive checkout under `fastfetch-2.64.0/` and place it alongside the six patches in the RPM sources directory. GitHub’s automatic archives omit the submodule contents.
 
-All three RPMs passed digest checks, an upgrade from release 1 and `rpm -V fastfetch` in the Sailfish OS 5.2.0.23 SDK filesystems under QEMU. Both programs started. The emulated RPM process could not spawn the target shell for the two system cache triggers. Running `update-desktop-database` and `sailfish-share-update-cache` individually under QEMU succeeded. Harpoon’s [desktop lookup code](https://github.com/JuhaniLehtimaeki/Harpoon/blob/091350c99a267f406c558360d342281814add323/core/src/app/appidentity.cpp) found the 172 px PNG on all three targets. Physical devices, the live store UI and Sailfish OS 5.3 were not tested in this build.
+All three RPMs passed digest checks, an upgrade from release 2 and `rpm -V fastfetch` in Sailfish OS 5.2.0.23 SDK filesystems under QEMU. The [phone layout test](tests/check-phone.py) checks ANSI output in a 48-column, 42-row terminal with [simulated storage](tests/phone-mounts). The SSH checks set each of the three environment variables separately, requested the GPU in text and JSON modes and verified that subsequent modules ran. Harpoon’s [desktop lookup code](https://github.com/JuhaniLehtimaeki/Harpoon/blob/091350c99a267f406c558360d342281814add323/core/src/app/appidentity.cpp) found the 172 px PNG on all three targets. This build has not been tested on physical devices or a Sailfish OS 5.3 runtime.
 
 For regression tests, use [tests/mounts](tests/mounts) as a synthetic `/proc/mounts` **only in an isolated SDK root**. The fixture uses separate ZFS pool names to exercise device detection without real block devices. Capture `fastfetch --structure Disk --format json` and `fastfetch --config /tmp/explicit.jsonc --format json` with the [explicit configuration](tests/explicit.jsonc) copied into that root. Run `python3 tests/check-disks.py automatic.json explicit.json` on the two outputs.
 

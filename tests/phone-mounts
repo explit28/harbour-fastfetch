@@ -1,0 +1,5 @@
+rootdev / ext4 rw 0 0
+homepool /home zfs rw 0 0
+/dev/mmcblk1p1 /run/media/defaultuser/ABCD bcachefs rw 0 0
+app /apex/com.android.runtime zfs ro 0 0
+vendor /vendor zfs ro 0 0

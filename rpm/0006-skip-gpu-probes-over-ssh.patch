@@ -1,0 +1,15 @@
+--- a/src/detection/gpu/gpu.c
++++ b/src/detection/gpu/gpu.c
+@@ -141,6 +141,12 @@
+ }
+ 
+ const char* ffDetectGPU(const FFGPUOptions* options, FFlist* result) {
++    // On Sailfish the mobile graphics stack can abort in a remote session.
++    // Return through the normal module error path before any driver is loaded.
++    if (getenv("SSH_CONNECTION") || getenv("SSH_CLIENT") || getenv("SSH_TTY")) {
++        return "GPU detection skipped over SSH on Sailfish OS";
++    }
++
+     FF_DEBUG("Starting GPU detection with method=%d", (int) options->detectionMethod);
+ 
+     if (options->detectionMethod <= FF_GPU_DETECTION_METHOD_PCI) {
