@@ -1,0 +1,13 @@
+rootdev / ext4 rw 0 0
+homepool /home zfs rw 0 0
+sd /run/media/defaultuser/ABCD zfs rw 0 0
+backup /apex-backup zfs rw 0 0
+data /data zfs rw 0 0
+app /apex/com.android.runtime zfs ro 0 0
+app2 /apex/com.android.art@123 zfs ro 0 0
+apex /apex zfs ro 0 0
+vendor /vendor zfs ro 0 0
+product /system/product zfs ro 0 0
+hw /mnt/vendor/persist zfs rw 0 0
+android /android/system zfs ro 0 0
+other /home/defaultuser/apex zfs rw 0 0

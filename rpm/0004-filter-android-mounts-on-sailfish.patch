@@ -1,0 +1,24 @@
+--- a/src/detection/disk/disk_linux.c
++++ b/src/detection/disk/disk_linux.c
+@@ -27,6 +27,21 @@
+     // Always show the root path
+     if (ffStrEquals(device->mnt_dir, "/")) {
+         return true;
++    }
++
++    // Sailfish exposes Android partitions and APEX packages as block devices.
++    // Only filter automatic detection. Explicit disk.folders still takes precedence.
++    static const char* const androidMounts[] = {
++        "/apex", "/android", "/system", "/system_ext", "/system_dlkm",
++        "/vendor", "/vendor_dlkm", "/odm", "/odm_dlkm", "/product",
++        "/linkerconfig", "/mnt/vendor", "/mnt/runtime",
++    };
++    for (size_t i = 0; i < ARRAY_SIZE(androidMounts); ++i) {
++        const size_t len = strlen(androidMounts[i]);
++        if (strncmp(device->mnt_dir, androidMounts[i], len) == 0 &&
++            (device->mnt_dir[len] == '\0' || device->mnt_dir[len] == '/')) {
++            return false;
++        }
+     }
+ 
+     if (ffStrEquals(device->mnt_fsname, "none")) {

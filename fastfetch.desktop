@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fastfetch
+Comment=Show system information in a terminal
+Comment[de]=Systeminformationen im Terminal anzeigen
+Icon=fastfetch
+Exec=fastfetch
+Terminal=true
+NoDisplay=true
+Categories=System;Monitor;

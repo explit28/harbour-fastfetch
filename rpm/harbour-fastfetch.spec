@@ -2,15 +2,17 @@ Name: fastfetch
 
 Summary: A maintained, feature-rich and performance oriented, neofetch like system information tool.
 Version: 2.64.0
-Release: 1
+Release: 2.sfos5.2
 License: MIT
 Group: Monitoring
-Url: https://github.com/fastfetch-cli/fastfetch
-Source0: %url/archive/ref/tags/%version.tar.gz
+Url: https://github.com/explit28/harbour-fastfetch
+# Archive a recursive checkout including the pinned upstream/ submodule.
+Source0: %{name}-%{version}.tar.gz
 
 Patch1: 0001-fix-netif-headers-for-SailfishOS.patch
 Patch2: 0002-fix-sailfishos-logo-alias.patch
 Patch3: 0003-fix-keyboard-headers-for-SailfishOS.patch
+Patch4: 0004-filter-android-mounts-on-sailfish.patch
 
 BuildRequires: cmake
 BuildRequires: gcc
@@ -23,7 +25,7 @@ BuildRequires: pkgconfig(wayland-client)
 BuildRequires: pkgconfig(dconf)
 BuildRequires: pkgconfig(dbus-1)
 BuildRequires: pkgconfig(sqlite3)
-BuildRequires: pkgconfig(ImageMagick)
+BuildRequires: pkgconfig(libpulse)
 BuildRequires: pkgconfig(zlib)
 BuildRequires: mesa-llvmpipe-libGL-devel
 BuildRequires: pkgconfig(rpm)
@@ -36,7 +38,9 @@ BuildRequires: pkgconfig(libelf)
 
 
 %description
-Fastfetch is a neofetch-like tool for fetching system information and displaying it in a visually appealing way. It is written mainly in C, with a focus on performance and customizability. Currently, it supports Linux, macOS, Windows 7+, Android, FreeBSD, OpenBSD, NetBSD, DragonFly, Haiku, and illumos (SunOS).
+Fastfetch displays system information in a terminal on Sailfish OS 5.2 and
+later, including 5.3. It hides Android system mounts by default and includes
+icons for Harpoon.
 
 
 %prep
@@ -45,13 +49,20 @@ Fastfetch is a neofetch-like tool for fetching system information and displaying
 
 %build
 touch .git
-cmake -B build -DCMAKE_INSTALL_PREFIX=%{_prefix} -DCMAKE_BUILD_TYPE=Release -DENABLE_GLX=OFF -L
+cmake -B build -DCMAKE_INSTALL_PREFIX=%{_prefix} -DCMAKE_BUILD_TYPE=Release -DENABLE_GLX=OFF \
+    -DENABLE_IMAGEMAGICK6=OFF -DENABLE_IMAGEMAGICK7=OFF \
+    -DENABLE_LUA=OFF -DENABLE_QUICKJS=OFF
 cmake --build build %{?_smp_mflags}
 
 
 %install
 rm -rf %{buildroot}
 DESTDIR=%{buildroot} cmake --install build
+install -Dm644 ../fastfetch.desktop %{buildroot}%{_datadir}/applications/fastfetch.desktop
+for size in 86 108 128 172; do
+    install -Dm644 ../icons/${size}x${size}/fastfetch.png \
+        %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/fastfetch.png
+done
 
 
 %files
@@ -60,6 +71,8 @@ DESTDIR=%{buildroot} cmake --install build
 %_bindir/%name
 %_bindir/flashfetch
 %_datadir/%name/
+%{_datadir}/applications/fastfetch.desktop
+%{_datadir}/icons/hicolor/*/apps/fastfetch.png
 %_datadir/licenses/fastfetch/LICENSE
 %_mandir/man1/%name.1.gz
 %_datadir/bash-completion/completions/%name
