@@ -4,15 +4,15 @@
 
 [Fastfetch](https://github.com/fastfetch-cli/fastfetch) displays system information alongside the Sailfish logo in your terminal. This fork packages **Fastfetch 2.64.0** for **Sailfish OS 5.2 and later**, including **5.3**. Each RPM includes `fastfetch`, `flashfetch`, presets, a manual page and shell completions.
 
-## Phone layout and SSH in release 3
+## Sailfish layout and SSH in release 4
 
-Run `fastfetch` for the [Sailfish preset](sailfish.jsonc). The white logo sits above the green user and host names. Green labels and terminal-coloured values use the full width of the screen. The compact view follows the Sailfish Neofetch layout, with CPU usage, RPM count, installed PackageKit and BusyBox versions, memory, storage, terminal dimensions and the colour palette. Values that cannot be detected are omitted.
+Run `fastfetch` to see the white Sailfish logo above the full Fastfetch output. The [Sailfish preset](sailfish.jsonc) uses the upstream module list and order. Labels are green and ordinary values are white. The title, percentage colours and terminal palette keep their original accents.
 
-The disk labels `Root` and `Home` stand for `/` and a separately mounted `/home`. MMC devices under `/run/media/` or `/media/` appear as `SD card`. Other removable volumes use their mount directory name. Use `fastfetch --structure Disk` for full paths and filesystem details.
+CPU details, GPU, display, memory, swap, filesystems, local IP, battery level and charging status appear when detected. Fastfetch colours the battery percentage according to the charge level. The status text follows in white. Android system mounts stay hidden during automatic detection.
 
-Existing user configurations take priority. To try the new layout without editing your configuration, run `fastfetch --config sailfish`. For the previous detailed view, run `fastfetch --config none`. Use `fastfetch --logo-position left` to move the logo back beside the text. JSON output keeps the upstream module selection by default.
+On SSH connections the GPU module skips driver probes when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set. This works around a reported abort during a remote session. The exact driver involved has not been identified. For a local GPU check, use `fastfetch --structure GPU`.
 
-The compact layout omits the GPU. When a different layout requests it, the GPU module skips driver probes if `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set. This works around a reported abort during a remote session. The exact driver involved has not been identified. For a local GPU check, use `fastfetch --structure GPU`.
+Existing user configurations take priority. Run `fastfetch --config sailfish` to try the packaged preset without changing your personal settings. To use the original side-by-side layout and colours, run `fastfetch --config none`. Upgrading from release 3 requires no changes to startup entries that call `fastfetch` without arguments.
 
 ## Disk detection
 
@@ -46,9 +46,9 @@ Open [Releases](https://github.com/explit28/harbour-fastfetch/releases) and down
 
 | RPM architecture | Target | Package |
 | --- | --- | --- |
-| `aarch64` | 64-bit ARM | `fastfetch-2.64.0-3.sfos5.2.aarch64.rpm` |
-| `armv7hl` | 32-bit ARM, hard-float | `fastfetch-2.64.0-3.sfos5.2.armv7hl.rpm` |
-| `i486` | 32-bit x86, including the Sailfish SDK emulator | `fastfetch-2.64.0-3.sfos5.2.i486.rpm` |
+| `aarch64` | 64-bit ARM | `fastfetch-2.64.0-4.sfos5.2.aarch64.rpm` |
+| `armv7hl` | 32-bit ARM, hard-float | `fastfetch-2.64.0-4.sfos5.2.armv7hl.rpm` |
+| `i486` | 32-bit x86, including the Sailfish SDK emulator | `fastfetch-2.64.0-4.sfos5.2.i486.rpm` |
 
 ## Install or upgrade
 
@@ -57,7 +57,7 @@ These community builds are unsigned. Download `SHA256SUMS` alongside your RPM. W
 ```sh
 cd ~/Downloads
 arch=$(rpm -q --qf '%{ARCH}' rpm)
-pkg="fastfetch-2.64.0-3.sfos5.2.$arch.rpm"
+pkg="fastfetch-2.64.0-4.sfos5.2.$arch.rpm"
 sha256sum "$pkg"
 grep -F "  $pkg" SHA256SUMS
 ```
@@ -96,7 +96,7 @@ The release builds apply those patches, the [Sailfish disk filter](rpm/0004-filt
 
 For the [RPM spec](rpm/harbour-fastfetch.spec), create `fastfetch-2.64.0.tar.gz` with the recursive checkout under `fastfetch-2.64.0/` and place it alongside the six patches in the RPM sources directory. GitHub’s automatic archives omit the submodule contents.
 
-All three RPMs passed digest checks, an upgrade from release 2 and `rpm -V fastfetch` in Sailfish OS 5.2.0.23 SDK filesystems under QEMU. The [phone layout test](tests/check-phone.py) checks ANSI output in a 48-column, 42-row terminal with [simulated storage](tests/phone-mounts). The SSH checks set each of the three environment variables separately, requested the GPU in text and JSON modes and verified that subsequent modules ran. Harpoon’s [desktop lookup code](https://github.com/JuhaniLehtimaeki/Harpoon/blob/091350c99a267f406c558360d342281814add323/core/src/app/appidentity.cpp) found the 172 px PNG on all three targets. This build has not been tested on physical devices or a Sailfish OS 5.3 runtime.
+All three RPMs passed digest checks, an upgrade from release 3 and `rpm -V fastfetch` in Sailfish OS 5.2.0.23 SDK filesystems under QEMU. The [phone layout test](tests/check-phone.py) checks ANSI output in a 48-column, 42-row terminal with [simulated storage](tests/phone-mounts), a synthetic PCI GPU and battery readings of 10%, 37% and 85%. Run it with an ANSI capture and the corresponding charge level as arguments. The SSH checks set each of the three environment variables separately, requested the GPU in text and JSON modes and verified that subsequent modules ran. Harpoon’s [desktop lookup code](https://github.com/JuhaniLehtimaeki/Harpoon/blob/091350c99a267f406c558360d342281814add323/core/src/app/appidentity.cpp) found the 172 px PNG on all three targets. This build has not been tested on physical devices or a Sailfish OS 5.3 runtime.
 
 For regression tests, use [tests/mounts](tests/mounts) as a synthetic `/proc/mounts` **only in an isolated SDK root**. The fixture uses separate ZFS pool names to exercise device detection without real block devices. Capture `fastfetch --structure Disk --format json` and `fastfetch --config /tmp/explicit.jsonc --format json` with the [explicit configuration](tests/explicit.jsonc) copied into that root. Run `python3 tests/check-disks.py automatic.json explicit.json` on the two outputs.
 

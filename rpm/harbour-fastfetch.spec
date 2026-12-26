@@ -2,7 +2,7 @@ Name: fastfetch
 
 Summary: A maintained, feature-rich and performance oriented, neofetch like system information tool.
 Version: 2.64.0
-Release: 3.sfos5.2
+Release: 4.sfos5.2
 License: MIT
 Group: Monitoring
 Url: https://github.com/explit28/harbour-fastfetch
@@ -42,8 +42,9 @@ BuildRequires: pkgconfig(libelf)
 %description
 Fastfetch displays system information in a terminal on Sailfish OS 5.2 and
 later, including 5.3. It hides Android system mounts by default and includes
-icons for Harpoon. The phone preset puts the logo above compact system
-information. The GPU module skips driver probes in SSH sessions.
+icons for Harpoon. The Sailfish preset puts a white logo above the standard
+Fastfetch modules with green labels and white values. It retains status
+colours. The GPU module skips driver probes in SSH sessions.
 
 
 %prep
